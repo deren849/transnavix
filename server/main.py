@@ -21,7 +21,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 load_dotenv()
 
 # Identitas ini dikirim ke layanan pihak ketiga sebagai User-Agent API.
-UA = f"plane-ship-tracker/0.1 ({os.getenv('CONTACT', 'axelliederen@gmail.com')})"
+UA = f"plane-ship-tracker/0.1 ({os.getenv('CONTACT', 'transnavix-app')})"
 HEADERS = {"User-Agent": UA}
 TOKEN_URL = "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token"
 OW = "https://ais.openwaters.io/v1"
@@ -45,7 +45,7 @@ _ship_requests: dict[tuple, asyncio.Task] = {}
 # Pembatas ini berlaku per proses backend; untuk demo gunakan satu instance.
 _ship_provider_request_times: deque[float] = deque()
 _ship_provider_request_lock = asyncio.Lock()
-_snapshot = {"at": 0.0, "data": [], "blocked_until": 0.0}
+_snapshot = {"at": 0.0, "data": [], "blocked_until": 0.0, "last_error": None}
 _snapshot_lock = asyncio.Lock()
 
 history: dict[str, deque] = {}
@@ -200,6 +200,7 @@ async def opensky_headers(client: httpx.AsyncClient) -> dict:
     secret = (os.getenv("OPENSKY_CLIENT_SECRET") or "").strip()
     if not cid or not secret:
         print("OpenSky: kredensial kosong, pakai mode anonim")
+        _snapshot["last_error"] = "no_credentials_anon"
         return {}
     # Gunakan token lama selama masih aktif, dengan jeda satu menit sebelum masa berlakunya habis.
     if time.time() <= _token["exp"] - 60 and _token["value"]:
@@ -217,6 +218,7 @@ async def opensky_headers(client: httpx.AsyncClient) -> dict:
             },
         )
         if r.status_code != 200:
+            _snapshot["last_error"] = f"token_http_{r.status_code}"
             print("OpenSky token error:", r.status_code)
             r.raise_for_status()
         d = r.json()
@@ -255,9 +257,11 @@ async def plane_snapshot() -> list[dict]:
                 if r.status_code == 429:
                     wait = int(r.headers.get("X-Rate-Limit-Retry-After-Seconds", 600))
                     _snapshot["blocked_until"] = now + wait
+                    _snapshot["last_error"] = f"states_429_wait_{wait}s"
                     print(f"OpenSky 429, tunggu {wait}s")
                 else:
                     if r.status_code != 200:
+                        _snapshot["last_error"] = f"states_http_{r.status_code}"
                         print("OpenSky states error:", r.status_code)
                     r.raise_for_status()
                     _snapshot["data"] = [
@@ -266,13 +270,17 @@ async def plane_snapshot() -> list[dict]:
                         if s[5] is not None and s[6] is not None
                     ]
                     _snapshot["at"] = now
+                    _snapshot["last_error"] = None
                     print(f"OpenSky ok: {len(_snapshot['data'])} pesawat")
             except httpx.HTTPError as e:
+                if not _snapshot["last_error"] or _snapshot["last_error"] == "no_credentials_anon":
+                    _snapshot["last_error"] = f"http_{type(e).__name__}"
                 print("OpenSky HTTP error:", type(e).__name__)
                 _snapshot["blocked_until"] = now + 30
 
     if not _snapshot["data"]:
-        raise HTTPException(503, "Data pesawat belum tersedia, coba lagi nanti")
+        err = _snapshot["last_error"] or "empty_states"
+        raise HTTPException(503, f"Data pesawat belum tersedia ({err})")
     return _snapshot["data"]
 
 
