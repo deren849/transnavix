@@ -32,6 +32,7 @@ HISTORY_TTL = 7200  # 2 jam
 MAX_SHIP_PROVIDER_REQUESTS_PER_MINUTE = 15
 SHIP_PROVIDER_REQUEST_WINDOW = 60.0
 PLANE_TTL = 100
+ENABLE_AIS_STREAM = os.getenv("ENABLE_AIS_STREAM", "1").lower() in ("1", "true", "yes")
 ICAO_RE = re.compile(r"^[0-9a-f]{6}$")
 CALLSIGN_RE = re.compile(r"^[A-Z0-9]{2,10}$")
 MmsiParam = Annotated[int, Path(ge=0, le=999999999, description="Nomor MMSI 9 digit")]
@@ -59,25 +60,31 @@ async def lifespan(app: FastAPI):
         timeout=20, headers=HEADERS,
         limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
     )
-    ais_task = asyncio.create_task(ais_stream.run(UA))
+    ais_task = asyncio.create_task(ais_stream.run(UA)) if ENABLE_AIS_STREAM else None
     yield
-    ais_task.cancel()
-    with suppress(asyncio.CancelledError):
-        await ais_task
+    if ais_task:
+        ais_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await ais_task
     await app.state.client.aclose()
-
 
 app = FastAPI(
         title="tracker API", 
         lifespan=lifespan
 )
 
+cors_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("FRONTEND_ORIGIN", "http://localhost:5173").split(",")
+    if origin.strip()
+]
 app.add_middleware(
-        CORSMiddleware,
-        allow_origins=os.getenv("FRONTEND_ORIGIN", "http://localhost:5173").split(","),
-        allow_methods=["GET"],
-        allow_headers=["*"],
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_methods=["GET"],
+    allow_headers=["*"],
 )
+
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
@@ -435,7 +442,7 @@ async def flight_route(callsign: str):
 async def get_ships(south: float, west: float, north: float, east: float):
     # Area kapal dicek dengan batas yang sama supaya beban backend tetap terkontrol.
     check_bbox(south, west, north, east)
-    if ais_stream.covered(south, west, north, east):
+    if ENABLE_AIS_STREAM and ais_stream.covered(south, west, north, east):
         return ais_stream.query(south, west, north, east)
     # Pembulatan bbox menyatukan cache untuk viewport yang nyaris sama.
     key = ("ships", round(south, 1), round(west, 1), round(north, 1), round(east, 1))
