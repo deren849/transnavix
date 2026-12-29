@@ -21,7 +21,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 load_dotenv()
 
 # Identitas ini dikirim ke layanan pihak ketiga sebagai User-Agent API.
-UA = f"plane-ship-tracker/0.1 ({os.getenv('CONTACT', 'you@example.org')})"
+UA = f"plane-ship-tracker/0.1 ({os.getenv('CONTACT', 'axelliederen@gmail.com')})"
 HEADERS = {"User-Agent": UA}
 TOKEN_URL = "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token"
 OW = "https://ais.openwaters.io/v1"
