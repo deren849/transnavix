@@ -209,14 +209,20 @@ async def opensky_headers(client: httpx.AsyncClient) -> dict:
     async with _token_lock:
         if time.time() <= _token["exp"] - 60 and _token["value"]:
             return {"Authorization": f"Bearer {_token['value']}"}
-        r = await client.post(
-            TOKEN_URL,
-            data={
-                "grant_type": "client_credentials",
-                "client_id": cid,
-                "client_secret": secret,
-            },
-        )
+        try:
+            r = await client.post(
+                TOKEN_URL,
+                data={
+                    "grant_type": "client_credentials",
+                    "client_id": cid,
+                    "client_secret": secret,
+                },
+            )
+        except httpx.HTTPError as e:
+            msg = str(e) or repr(e.__cause__ or e)
+            _snapshot["last_error"] = f"token_{type(e).__name__}: {msg}"
+            print("OpenSky token connect error:", type(e).__name__, msg)
+            raise
         if r.status_code != 200:
             _snapshot["last_error"] = f"token_http_{r.status_code}"
             print("OpenSky token error:", r.status_code)
@@ -248,11 +254,15 @@ async def plane_snapshot() -> list[dict]:
     async with _snapshot_lock:
         now = time.time()
         if now - _snapshot["at"] >= PLANE_TTL and now >= _snapshot["blocked_until"]:
+            stage = "token"
+            _snapshot["last_error"] = None
             try:
                 client: httpx.AsyncClient = app.state.client
+                auth_headers = await opensky_headers(client)
+                stage = "states"
                 r = await client.get(
                     "https://opensky-network.org/api/states/all",
-                    headers=await opensky_headers(client),
+                    headers=auth_headers,
                 )
                 if r.status_code == 429:
                     wait = int(r.headers.get("X-Rate-Limit-Retry-After-Seconds", 600))
@@ -274,8 +284,9 @@ async def plane_snapshot() -> list[dict]:
                     print(f"OpenSky ok: {len(_snapshot['data'])} pesawat")
             except httpx.HTTPError as e:
                 if not _snapshot["last_error"] or _snapshot["last_error"] == "no_credentials_anon":
-                    _snapshot["last_error"] = f"http_{type(e).__name__}"
-                print("OpenSky HTTP error:", type(e).__name__)
+                    msg = str(e) or repr(e.__cause__ or e)
+                    _snapshot["last_error"] = f"{stage}_{type(e).__name__}: {msg}"
+                print(f"OpenSky {stage} HTTP error:", type(e).__name__, str(e))
                 _snapshot["blocked_until"] = now + 30
 
     if not _snapshot["data"]:
