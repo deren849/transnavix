@@ -1,12 +1,10 @@
 # TransNavix ✈️🚢
 
-[🇮🇩 Bahasa Indonesia](#bahasa-indonesia) | [🇺🇸 English](#english)
-
----
-
 <a id="bahasa-indonesia"></a>
 
 # 🇮🇩 Bahasa Indonesia
+
+[🇺🇸 Switch to English](#english)
 
 **TransNavix** adalah aplikasi web pelacakan pesawat dan kapal laut secara *real-time* yang dibangun dalam satu monorepo menggunakan frontend **Vite** dan backend **FastAPI**.
 
@@ -130,6 +128,8 @@ Sebelum memutuskan untuk menjadikan proyek ini portofolio lokal, pengujian dilak
 <a id="english"></a>
 
 # 🇺🇸 English
+
+[🇮🇩 Ganti ke Bahasa Indonesia](#bahasa-indonesia)
 
 **TransNavix** is a real-time aircraft and maritime vessel tracking web application built as a monorepo with a **Vite** frontend and a **FastAPI** backend.
 
