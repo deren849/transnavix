@@ -196,8 +196,10 @@ def ow_headers() -> dict:
 
 
 async def opensky_headers(client: httpx.AsyncClient) -> dict:
-    cid, secret = os.getenv("OPENSKY_CLIENT_ID"), os.getenv("OPENSKY_CLIENT_SECRET")
+    cid = (os.getenv("OPENSKY_CLIENT_ID") or "").strip()
+    secret = (os.getenv("OPENSKY_CLIENT_SECRET") or "").strip()
     if not cid or not secret:
+        print("OpenSky: kredensial kosong, pakai mode anonim")
         return {}
     # Gunakan token lama selama masih aktif, dengan jeda satu menit sebelum masa berlakunya habis.
     if time.time() <= _token["exp"] - 60 and _token["value"]:
@@ -214,7 +216,9 @@ async def opensky_headers(client: httpx.AsyncClient) -> dict:
                 "client_secret": secret,
             },
         )
-        r.raise_for_status()
+        if r.status_code != 200:
+            print("OpenSky token error:", r.status_code)
+            r.raise_for_status()
         d = r.json()
         _token["value"] = d["access_token"]
         _token["exp"] = time.time() + d.get("expires_in", 1800)
@@ -251,7 +255,10 @@ async def plane_snapshot() -> list[dict]:
                 if r.status_code == 429:
                     wait = int(r.headers.get("X-Rate-Limit-Retry-After-Seconds", 600))
                     _snapshot["blocked_until"] = now + wait
+                    print(f"OpenSky 429, tunggu {wait}s")
                 else:
+                    if r.status_code != 200:
+                        print("OpenSky states error:", r.status_code)
                     r.raise_for_status()
                     _snapshot["data"] = [
                         to_plane(s)
@@ -259,7 +266,9 @@ async def plane_snapshot() -> list[dict]:
                         if s[5] is not None and s[6] is not None
                     ]
                     _snapshot["at"] = now
-            except httpx.HTTPError:
+                    print(f"OpenSky ok: {len(_snapshot['data'])} pesawat")
+            except httpx.HTTPError as e:
+                print("OpenSky HTTP error:", type(e).__name__)
                 _snapshot["blocked_until"] = now + 30
 
     if not _snapshot["data"]:
