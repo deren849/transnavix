@@ -1,0 +1,1931 @@
+@import 'tailwindcss';
+
+/* Ukuran dasar peta, warna Leaflet, dan kontras tambahan untuk tema akses warna. */
+html, body, #root {
+    height: 100%;
+    height: 100dvh;
+    margin: 0;
+}
+
+.map-dark .leaflet-container {
+    background: #0f172a;
+}
+
+.map-dark .leaflet-tile-pane {
+    filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
+.map-cb .leaflet-tile-pane {
+    filter: grayscale(100%) contrast(105%);
+}
+.map-dark.map-cb .leaflet-tile-pane {
+    filter: grayscale(100%) invert(100%) brightness(86%) contrast(102%);
+}
+
+.map-cb .text-slate-300,
+.map-cb .text-slate-400,
+.map-cb .text-slate-500,
+.map-cb .text-slate-600,
+.map-cb .text-slate-700 {
+    color: #ffe66d;
+}
+
+.map-cb:not(.app-dark) .leaflet-tooltip {
+    border: 2px solid #334155;
+    color: #0f172a;
+    background: #fff;
+}
+
+.app-dark.map-cb .leaflet-tooltip {
+    border: 2px solid #f0e442;
+    color: #ffe66d;
+    background: #0b1220;
+}
+
+.app-dark .leaflet-control-zoom a {
+    background-color: #0f172a;
+    color: #f1f5f9;
+    border-color: #334155;
+}
+.app-dark .leaflet-tooltip {
+    background-color: #0f172a;
+    color: #f8fafc;
+    border-color: #475569;
+}
+
+.leaflet-control-zoom {
+    border: none !important;
+    box-shadow: 0 8px 24px -8px rgb(15 23 42 / 0.3) !important;
+    border-radius: 0.75 !important;
+    overflow: hidden;
+}
+
+.leaflet-control-zoom a {
+    backdrop-filter: blur(10px);
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+.app-dark .leaflet-control-zoom a {
+    background-color: rgb(15 23 42 / 0.9);
+    color: #f1f5f9;
+    border-color: #334155;
+}
+.app-dark .leaflet-control-zoom a:hover {
+    background-color: #1e293b;
+}
+.app-dark .leaflet-tooltip {
+    background-color: #0f172a;
+    color: #f8fafc;
+    border-color: #475569;
+}
+
+
+/* Memperbesar teks tanpa ikut melebarkan ukuran box rem seperti w-80 */
+.app-large .text-\[11px\] { font-size: 0.875rem; line-height: 1.25rem; }
+.app-large .text-xs { font-size: 0.9375rem; line-height: 1.35rem; }
+.app-large .text-sm { font-size: 1.0625rem; line-height: 1.5rem; }
+.app-large .text-base { font-size: 1.25rem; line-height: 1.75rem; }
+.app-large .text-lg { font-size: 1.45rem; line-height: 1.9rem; }
+
+@media (max-width: 639px) {
+    .leaflet-control-zoom {
+        display: none;
+    }
+}
+
+
+/* Kartu pengaturan membuka isi dengan transisi ukuran, bukan membuat menu baru di layout. */
+.morph-card {
+    width: min(19rem, calc(100vw - 1.5rem));
+    max-width: 7.75rem;
+    border-radius: 0.85rem;
+    transition:
+        max-width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius 0.3s ease,
+        box-shadow 0.3s ease,
+        border-color 0.25s ease,
+        transform 0.2s ease;
+}
+@media (min-width: 768px) {
+    .morph-card {
+        max-width: 9.5rem;
+    }
+}
+.app-large .morph-card[data-open="false"] {
+    max-width: 9.75rem;
+}
+@media (min-width: 768px) {
+    .app-large .morph-card[data-open="false"] {
+        max-width: 11.5rem;
+    }
+}
+
+.morph-card[data-open="true"] {
+    max-width: min(19rem, calc(100vw - 1.5rem));
+    border-radius: 1rem;
+    box-shadow: 0 22px 44px -16px rgb(15 23 42 / 0.45);
+}
+
+.morph-accent {
+    transform-origin: left;
+    transform: scaleX(0);
+    opacity: 0;
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+.morph-card[data-open="true"] .morph-accent {
+    transform: scaleX(1);
+    opacity: 1;
+}
+
+.morph-gear {
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.morph-card[data-open="false"]:hover .morph-gear {
+    transform: rotate(45deg);
+}
+.morph-card[data-open="true"] .morph-gear {
+    transform: rotate(90deg);
+}
+
+.morph-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    visibility: hidden;
+    transition:
+        grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.22s ease,
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0.36s;
+}
+.morph-card[data-open="true"] .morph-body {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    visibility: visible;
+}
+.morph-body-inner {
+    overflow: hidden;
+}
+
+/* Animasi masuk InfoPanel & LegendPanel */
+@keyframes panelEnter {
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+@keyframes sheetEnter {
+    from {
+        opacity: 0;
+        transform: translateY(28px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+.sheet-enter {
+    animation: sheetEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (min-width: 768px) {
+    .md\:panel-enter {
+        animation: panelEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+}
+
+/* Scrollbar tipis & rapi untuk panel */
+.nice-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(148 163 184 / 0.5) transparent;
+}
+.nice-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+.nice-scroll::-webkit-scrollbar-thumb {
+    background-color: rgb(148 163 184 / 0.5);
+    border-radius: 9999px;
+}
+
+@keyframes control-gradient-flow {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+.control-gradient-flow {
+    background-size: 220% 220%;
+    animation: control-gradient-flow 8s ease-in-out infinite;
+}
+
+/* Hormati preferensi pengurangan animasi pengguna */
+@media (prefers-reduced-motion: reduce) {
+    .morph-card,
+    .morph-card *,
+    .switch-knob,
+    .ui-hover {
+        transition: none !important;
+    }
+    .control-gradient-flow {
+        animation: none !important;
+    }
+    .sheet-enter,
+    .md\:panel-enter,
+    .lg\:panel-enter {
+        animation: none !important;
+    }
+}
+
+@media (min-width: 1024px) {
+    .lg\:panel-enter {
+        animation: panelEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+}
+
+/* Tampilan landing berbasis scene dan kartu, termasuk variabel warna yang dipakai komponennya. */
+.landing {
+    --landing-bg: #edf2f2;
+    --landing-ink: #122433;
+    --landing-muted: #526674;
+    --landing-line: rgb(18 36 51 / 0.14);
+    --landing-panel: rgb(255 255 255 / 0.78);
+    --landing-air: #38bdf8;
+    --landing-air-highlight: #a5f3fc;
+    --landing-sea: #34d399;
+    --landing-sea-highlight: #a7f3d0;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    min-height: 100dvh;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 1.15rem clamp(1rem, 4vw, 4.5rem) 1rem;
+    color: var(--landing-ink);
+    background:
+        radial-gradient(ellipse at 82% 18%, rgb(56 189 248 / 0.13), transparent 34rem),
+        radial-gradient(ellipse at 8% 84%, rgb(52 211 153 / 0.1), transparent 32rem),
+        var(--landing-bg);
+    font-family: inherit;
+}
+
+.landing::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background-image:
+        linear-gradient(var(--landing-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--landing-line) 1px, transparent 1px);
+    background-position: center center;
+    background-size: 4.5rem 4.5rem;
+    content: "";
+    mask-image: linear-gradient(to bottom, transparent, black 18%, black 82%, transparent);
+    opacity: 0.2;
+    pointer-events: none;
+}
+
+.landing-dark {
+    --landing-bg: #07131d;
+    --landing-ink: #e6f0f3;
+    --landing-muted: #a4b5c1;
+    --landing-line: rgb(188 219 231 / 0.12);
+    --landing-panel: rgb(12 28 40 / 0.96);
+}
+
+.landing-colorblind {
+    --landing-ink: #ffe66d;
+    --landing-muted: #f0e442;
+    --landing-air: #56b4e9;
+    --landing-air-highlight: #0072b2;
+    --landing-sea: #e69f00;
+    --landing-sea-highlight: #d55e00;
+}
+
+.landing-header,
+.landing-main,
+.landing-footer {
+    width: min(100%, 1440px);
+    margin-inline: auto;
+}
+
+.landing-header {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    min-height: 3.25rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 1px solid var(--landing-line);
+    padding-bottom: 0.9rem;
+}
+
+.landing-brand {
+    display: inline-flex;
+    align-items: center;
+    color: var(--landing-ink);
+    text-decoration: none;
+}
+
+.story-brand-logo {
+    display: block;
+    width: clamp(9rem, 15vw, 12rem);
+    max-height: 2.7rem;
+    object-fit: contain;
+    object-position: left center;
+}
+
+.story-opening-logo {
+    display: block;
+    width: min(21rem, 84%);
+    height: auto;
+    margin: 0 0 1.4rem;
+    filter: drop-shadow(0 0 0.8rem rgb(15 211 228 / 0.12));
+}
+
+.landing-brand-mark {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border: 1px solid var(--landing-line);
+    border-radius: 0.65rem;
+    color: var(--landing-air);
+    font-size: 0.85rem;
+    letter-spacing: -0.08em;
+}
+
+.landing-header-note,
+.landing-kicker,
+.scene-topline,
+.scene-bottomline,
+.landing-credits > span {
+    color: var(--landing-muted);
+    font-size: 0.63rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+}
+
+.landing-header-note {
+    margin-left: auto;
+    margin-right: 1.5rem;
+}
+
+.landing-settings-wrap {
+    position: relative;
+}
+
+.landing-settings-button,
+.landing-arrow,
+.landing-dots button,
+.landing-start-button,
+.landing-language button {
+    font: inherit;
+}
+
+.landing-settings-button {
+    display: inline-flex;
+    min-height: 2.65rem;
+    align-items: center;
+    gap: 0.55rem;
+    border: 1px solid var(--landing-line);
+    border-radius: 0.75rem;
+    padding: 0.45rem 0.8rem;
+    color: var(--landing-ink);
+    background: var(--landing-panel);
+    cursor: pointer;
+    font-size: 0.76rem;
+    font-weight: 650;
+    transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.landing-settings-button:hover {
+    transform: translateY(-1px);
+    border-color: var(--landing-air);
+}
+
+.landing-settings-button svg {
+    width: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 1.6;
+}
+
+.landing-settings {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 0.65rem);
+    right: 0;
+    width: min(18rem, calc(100vw - 2rem));
+    border: 1px solid var(--landing-line);
+    border-radius: 1rem;
+    padding: 0.6rem 0.85rem;
+    color: var(--landing-ink);
+    background: var(--landing-panel);
+    box-shadow: 0 1.5rem 4rem rgb(0 10 20 / 0.2);
+    backdrop-filter: blur(18px);
+    animation: landing-copy-enter 180ms ease-out both;
+}
+
+.landing-settings-heading,
+.landing-setting-row,
+.landing-language {
+    display: flex;
+    min-height: 2.8rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    border-bottom: 1px solid var(--landing-line);
+    font-size: 0.83rem;
+}
+
+.landing-setting-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.landing-setting-copy small {
+    max-width: 17rem;
+    color: var(--landing-muted);
+    font-size: 0.63rem;
+    line-height: 1.4;
+}
+
+.landing-settings-heading {
+    min-height: 2.3rem;
+    font-size: 0.72rem;
+    font-weight: 750;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.landing-setting-row .landing-toggle {
+    position: relative;
+    flex: 0 0 auto;
+    width: 2.45rem;
+    height: 1.4rem;
+    appearance: none;
+    border: 1px solid rgb(148 163 184 / 0.6);
+    border-radius: 999px;
+    background: rgb(100 116 139 / 0.32);
+    cursor: pointer;
+    transition: border-color 180ms ease, background 180ms ease;
+}
+
+.landing-setting-row .landing-toggle::before {
+    position: absolute;
+    top: 0.17rem;
+    left: 0.18rem;
+    width: 0.96rem;
+    height: 0.96rem;
+    border-radius: 50%;
+    background: #e2e8f0;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+    content: "";
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease;
+}
+
+.landing-setting-row .landing-toggle:checked {
+    border-color: var(--landing-air);
+    background: linear-gradient(110deg, var(--landing-air), #6366f1);
+}
+
+.landing-colorblind .landing-setting-row .landing-toggle:checked {
+    border-color: #0072b2;
+    background: #0072b2;
+}
+
+.landing-setting-row .landing-toggle:checked::before {
+    transform: translateX(1.02rem);
+    background: #fff;
+}
+
+.landing-setting-row .landing-toggle:focus-visible {
+    outline: 2px solid var(--landing-air);
+    outline-offset: 3px;
+}
+
+.landing-language {
+    border-bottom: 0;
+}
+
+.landing-language > div {
+    display: flex;
+    gap: 0.25rem;
+    border-radius: 0.6rem;
+    padding: 0.2rem;
+    background: rgb(100 116 139 / 0.12);
+}
+
+.landing-language button {
+    min-width: 2.5rem;
+    min-height: 1.9rem;
+    border: 0;
+    border-radius: 0.45rem;
+    color: var(--landing-muted);
+    background: transparent;
+    cursor: pointer;
+    font-size: 0.7rem;
+    font-weight: 750;
+}
+
+.landing-language button[aria-pressed="true"] {
+    color: #fff;
+    background: linear-gradient(115deg, #0284c7, #4f46e5);
+}
+
+.landing-main {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(17rem, 0.82fr) minmax(0, 1.18fr);
+    align-items: center;
+    gap: clamp(2rem, 5vw, 5rem);
+    padding-block: clamp(1.5rem, 4vh, 3.5rem);
+}
+
+.landing-copy {
+    max-width: 35rem;
+    animation: landing-copy-enter 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.landing-kicker {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 0 0 1.25rem;
+}
+
+.landing-kicker-dot,
+.scene-live-mark i {
+    width: 0.45rem;
+    height: 0.45rem;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--landing-sea);
+    box-shadow: 0 0 1rem color-mix(in srgb, var(--landing-sea), transparent 30%);
+}
+
+.landing-copy h1 {
+    margin: 0;
+    color: var(--landing-ink);
+    font-size: clamp(2.8rem, 5.3vw, 5.5rem);
+    font-weight: 650;
+    letter-spacing: -0.075em;
+    line-height: 0.99;
+    white-space: pre-line;
+}
+
+.landing-description {
+    max-width: 31rem;
+    margin: 1.45rem 0 0;
+    color: var(--landing-muted);
+    font-size: clamp(0.95rem, 1.25vw, 1.1rem);
+    line-height: 1.75;
+}
+
+.landing-source-note {
+    margin: 1.15rem 0 1.6rem;
+    color: var(--landing-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.035em;
+}
+
+.landing-start-button {
+    display: inline-flex;
+    min-height: 3.25rem;
+    align-items: center;
+    gap: 2rem;
+    border: 1px solid rgb(255 255 255 / 0.28);
+    border-radius: 0.85rem;
+    padding: 0.65rem 1rem 0.65rem 1.2rem;
+    color: white;
+    background: linear-gradient(110deg, #0284c7, #4f46e5 60%, #0f766e);
+    background-size: 190% 190%;
+    box-shadow: 0 0.8rem 2rem rgb(2 132 199 / 0.22);
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 700;
+    transition: transform 180ms ease, box-shadow 180ms ease, background-position 500ms ease;
+}
+
+.landing-start-button:hover {
+    transform: translateY(-2px);
+    background-position: 100% 50%;
+    box-shadow: 0 1rem 2.4rem rgb(2 132 199 / 0.32);
+}
+
+.landing-start-button:active {
+    transform: translateY(0) scale(0.98);
+}
+
+.landing-start-button:focus-visible,
+.landing-settings-button:focus-visible,
+.landing-arrow:focus-visible,
+.landing-dots button:focus-visible,
+.landing-settings-button:focus-visible,
+.landing-language button:focus-visible {
+    outline: 2px solid var(--landing-air);
+    outline-offset: 3px;
+}
+
+.landing-scene {
+    --drift-x: 0px;
+    --drift-y: 0px;
+    --drift-x-back: 0px;
+    --drift-y-back: 0px;
+    --cursor-x: 50%;
+    --cursor-y: 50%;
+    position: relative;
+    width: 100%;
+    min-height: 26rem;
+    aspect-ratio: 1.22;
+    overflow: hidden;
+    border: 1px solid rgb(137 190 210 / 0.2);
+    border-radius: clamp(1.2rem, 3vw, 2rem);
+    background:
+        radial-gradient(ellipse at 52% 47%, rgb(14 65 84 / 0.44), transparent 58%),
+        linear-gradient(145deg, #0b1c29, #07111b 72%);
+    box-shadow: 0 2rem 5rem rgb(10 31 45 / 0.2), inset 0 1px rgb(255 255 255 / 0.06);
+    cursor: crosshair;
+    touch-action: pan-y;
+}
+
+.scene-grain {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgb(255 255 255 / 0.23) 0.55px, transparent 0.7px);
+    background-size: 5px 5px;
+    opacity: 0.12;
+    pointer-events: none;
+}
+
+.scene-grid {
+    position: absolute;
+    inset: -2rem;
+    background-image:
+        linear-gradient(rgb(111 176 199 / 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(111 176 199 / 0.12) 1px, transparent 1px);
+    background-size: 2.75rem 2.75rem;
+    mask-image: radial-gradient(ellipse at center, black, transparent 80%);
+}
+
+.scene-parallax-back {
+    transform: translate3d(var(--drift-x-back), var(--drift-y-back), 0);
+    transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.scene-chart {
+    position: absolute;
+    inset: 3% 2%;
+    width: 96%;
+    height: 94%;
+    overflow: visible;
+}
+
+.scene-orbit,
+.scene-globe {
+    fill: none;
+    stroke: rgb(115 190 218 / 0.2);
+    stroke-width: 1;
+}
+
+.scene-orbit {
+    stroke-dasharray: 1 5;
+}
+
+.scene-latitudes {
+    fill: none;
+    stroke: rgb(130 192 208 / 0.16);
+    stroke-width: 1;
+}
+
+.scene-latitudes .scene-land {
+    fill: rgb(62 125 119 / 0.19);
+    stroke: rgb(104 185 162 / 0.24);
+}
+
+.scene-route {
+    fill: none;
+    stroke-width: 2;
+    stroke-dasharray: 5 8;
+    stroke-linecap: round;
+    animation: scene-route-flow 12s linear infinite;
+}
+
+.scene-route-air {
+    stroke: url(#route-air);
+    opacity: 0.9;
+}
+
+.scene-route-sea {
+    stroke: url(#route-sea);
+    opacity: 0.68;
+    animation-duration: 17s;
+}
+
+.landing-scene[data-slide="1"] .scene-route-air {
+    opacity: 1;
+}
+
+.landing-scene[data-slide="1"] .scene-route-sea,
+.landing-scene[data-slide="2"] .scene-route-air {
+    opacity: 0.2;
+}
+
+.landing-scene[data-slide="2"] .scene-route-sea {
+    opacity: 1;
+}
+
+.scene-node {
+    fill: #0a1a26;
+    stroke-width: 2;
+}
+
+.scene-node-a,
+.scene-node-b {
+    stroke: var(--landing-air);
+}
+
+.scene-node-c,
+.scene-node-d {
+    stroke: var(--landing-sea);
+}
+
+.scene-aircraft {
+    fill: var(--landing-air);
+    filter: drop-shadow(0 0 7px color-mix(in srgb, var(--landing-air), transparent 22%));
+}
+
+.scene-vessel {
+    fill: none;
+    stroke: var(--landing-sea);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+    filter: drop-shadow(0 0 7px color-mix(in srgb, var(--landing-sea), transparent 22%));
+}
+
+.scene-parallax-front {
+    position: absolute;
+    inset: 0;
+    transform: translate3d(var(--drift-x), var(--drift-y), 0);
+    transition: transform 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    pointer-events: none;
+}
+
+.scene-topline,
+.scene-bottomline {
+    position: absolute;
+    z-index: 1;
+    right: 1.25rem;
+    left: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: rgb(195 218 225 / 0.68);
+    font-size: 0.56rem;
+}
+
+.scene-topline {
+    top: 1.2rem;
+}
+
+.scene-bottomline {
+    bottom: 1.15rem;
+}
+
+.scene-callout {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    border: 1px solid rgb(182 219 230 / 0.16);
+    border-radius: 0.75rem;
+    padding: 0.55rem 0.7rem;
+    color: #e6f0f3;
+    background: rgb(7 20 30 / 0.72);
+    box-shadow: 0 0.6rem 1.8rem rgb(0 0 0 / 0.16);
+    font-size: 0.68rem;
+    font-weight: 700;
+    backdrop-filter: blur(10px);
+}
+
+.scene-callout small {
+    display: block;
+    margin-top: 0.2rem;
+    color: rgb(173 197 207 / 0.66);
+    font-size: 0.48rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+}
+
+.scene-callout-icon {
+    display: grid;
+    width: 1.7rem;
+    height: 1.7rem;
+    place-items: center;
+    border-radius: 0.5rem;
+    color: var(--landing-air);
+    background: rgb(56 189 248 / 0.12);
+}
+
+.scene-callout-sea .scene-callout-icon {
+    color: var(--landing-sea);
+    background: color-mix(in srgb, var(--landing-sea), transparent 88%);
+}
+
+.scene-callout-air {
+    top: 23%;
+    left: 8%;
+}
+
+.scene-callout-sea {
+    right: 7%;
+    bottom: 22%;
+}
+
+.scene-coordinates {
+    position: absolute;
+    right: 9%;
+    bottom: 14%;
+    display: flex;
+    gap: 0.65rem;
+    color: rgb(173 197 207 / 0.48);
+    font-size: 0.52rem;
+    letter-spacing: 0.1em;
+}
+
+.scene-live-mark {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.48rem;
+}
+
+.scene-live-mark i {
+    width: 0.36rem;
+    height: 0.36rem;
+    animation: scene-beacon 2.5s ease-in-out infinite;
+}
+
+.scene-cursor {
+    position: absolute;
+    z-index: 2;
+    top: var(--cursor-y);
+    left: var(--cursor-x);
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid rgb(151 227 234 / 0.8);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(100 220 225 / 0.23), transparent 68%);
+    box-shadow: 0 0 1.8rem rgb(56 189 248 / 0.23);
+    transform: translate(-50%, -50%);
+    transition: top 90ms linear, left 90ms linear;
+    pointer-events: none;
+}
+
+.landing-footer {
+    display: flex;
+    min-height: 4.25rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    border-top: 1px solid var(--landing-line);
+    padding-top: 0.75rem;
+}
+
+.landing-slide-nav,
+.landing-dots,
+.landing-credits {
+    display: flex;
+    align-items: center;
+}
+
+.landing-slide-nav {
+    gap: 0.5rem;
+}
+
+.landing-arrow {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    border: 1px solid var(--landing-line);
+    border-radius: 50%;
+    color: var(--landing-ink);
+    background: var(--landing-panel);
+    cursor: pointer;
+    transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.landing-arrow:hover {
+    transform: translateY(-1px);
+    border-color: var(--landing-air);
+}
+
+.landing-dots {
+    gap: 0.15rem;
+}
+
+.landing-dots button {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    border: 0;
+    border-radius: 0.6rem;
+    color: var(--landing-muted);
+    background: transparent;
+    cursor: pointer;
+    font-size: 0.65rem;
+    font-weight: 700;
+    transition: color 160ms ease, background-color 160ms ease;
+}
+
+.landing-dots button.is-active {
+    color: var(--landing-ink);
+    background: color-mix(in srgb, var(--landing-air), transparent 86%);
+}
+
+.landing-credits {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.35rem 1rem;
+    font-size: 0.66rem;
+}
+
+.landing-credits > span {
+    margin-right: 0.15rem;
+    font-size: 0.55rem;
+}
+
+.landing-credits a {
+    color: var(--landing-muted);
+    text-decoration: none;
+    transition: color 160ms ease;
+}
+
+.landing-credits a:hover {
+    color: var(--landing-air);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.landing-large .landing-description {
+    font-size: clamp(1.08rem, 1.45vw, 1.25rem);
+}
+
+.landing-large .landing-source-note,
+.landing-large .landing-settings-button,
+.landing-large .landing-setting-row {
+    font-size: 0.95rem;
+}
+
+@keyframes landing-copy-enter {
+    from { opacity: 0; transform: translateY(0.75rem); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scene-route-flow {
+    to { stroke-dashoffset: -104; }
+}
+
+@keyframes scene-beacon {
+    50% { opacity: 0.35; box-shadow: 0 0 0.2rem var(--landing-sea); }
+}
+
+@media (max-width: 820px) {
+    .landing {
+        overflow: auto;
+        padding-inline: 1.1rem;
+    }
+
+    .landing-header-note {
+        display: none;
+    }
+
+    .landing-main {
+        grid-template-columns: 1fr;
+        gap: 1.8rem;
+        padding-block: 2rem;
+    }
+
+    .landing-copy {
+        max-width: 42rem;
+    }
+
+    .landing-copy h1 {
+        font-size: clamp(2.65rem, 10vw, 4.2rem);
+    }
+
+    .landing-scene {
+        min-height: 20rem;
+        aspect-ratio: 1.25;
+    }
+
+    .landing-footer {
+        align-items: flex-start;
+        flex-direction: column;
+        padding-block: 0.85rem 0.5rem;
+    }
+
+    .landing-credits {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 480px) {
+    .landing {
+        padding-inline: 0.9rem;
+    }
+
+    .landing-brand {
+        font-size: 0.68rem;
+        letter-spacing: 0.1em;
+    }
+
+    .landing-main {
+        gap: 1.35rem;
+        padding-block: 1.65rem;
+    }
+
+    .landing-description {
+        margin-top: 1rem;
+        line-height: 1.6;
+    }
+
+    .landing-source-note {
+        margin-block: 0.8rem 1.15rem;
+    }
+
+    .landing-scene {
+        min-height: 17rem;
+        border-radius: 1.2rem;
+    }
+
+    .scene-callout {
+        padding: 0.4rem 0.5rem;
+        font-size: 0.6rem;
+    }
+
+    .scene-callout-air {
+        left: 4%;
+    }
+
+    .scene-callout-sea {
+        right: 3%;
+    }
+
+    .scene-topline,
+    .scene-bottomline {
+        right: 0.75rem;
+        left: 0.75rem;
+        font-size: 0.48rem;
+    }
+
+    .scene-live-mark {
+        display: none;
+    }
+
+    .landing-credits {
+        gap: 0.5rem 0.8rem;
+        font-size: 0.62rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing *,
+    .landing::before {
+        animation: none !important;
+        scroll-behavior: auto !important;
+        transition: none !important;
+    }
+
+    .scene-parallax-back,
+    .scene-parallax-front,
+    .scene-cursor {
+        transform: none !important;
+    }
+}
+
+/* Landing berbentuk cerita memakai satu viewport yang di-scroll per bab. */
+.landing-story-page {
+    --story-header-height: 4.5rem;
+    --landing-bg: #07131d;
+    --landing-ink: #edf6f7;
+    --landing-muted: #b6c8ce;
+    --landing-line: rgb(191 224 232 / 0.18);
+    --landing-panel: rgb(8 24 34 / 0.95);
+    --landing-air: #38bdf8;
+    --landing-air-highlight: #a5f3fc;
+    --landing-sea: #34d399;
+    --landing-sea-highlight: #a7f3d0;
+    position: relative;
+    isolation: isolate;
+    height: 100svh;
+    min-height: 100svh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-behavior: smooth;
+    scroll-snap-type: y mandatory;
+    scroll-padding-top: var(--story-header-height);
+    color: var(--landing-ink);
+    background: var(--landing-bg);
+    font-family: inherit;
+}
+
+.landing-story-page.landing-dark {
+    --landing-bg: #030a11;
+    --landing-ink: #f0f7fa;
+    --landing-muted: #b5c7d0;
+    --landing-panel: rgb(3 12 20 / 0.97);
+}
+
+.landing-story-page.landing-colorblind {
+    --landing-ink: #ffe66d;
+    --landing-muted: #f0e442;
+    --landing-air: #56b4e9;
+    --landing-air-highlight: #0072b2;
+    --landing-sea: #e69f00;
+    --landing-sea-highlight: #d55e00;
+}
+
+/* Peta dunia landing tetap menjadi latar; lapisan vignette dan grid menambah keterbacaan teks. */
+.landing-world-map {
+    position: fixed;
+    z-index: 0;
+    inset: 0;
+    overflow: hidden;
+    background: #07131d;
+}
+
+.landing-leaflet {
+    width: 100%;
+    height: 100%;
+    background: #07131d;
+    touch-action: pan-y;
+}
+
+.landing-world-map .leaflet-tile-pane {
+    filter: invert(100%) hue-rotate(180deg) brightness(68%) contrast(118%) saturate(60%);
+    opacity: 0.78;
+}
+
+.landing-world-map .leaflet-control-attribution {
+    border: 1px solid rgb(170 209 222 / 0.16);
+    border-radius: 0.4rem 0 0 0;
+    color: rgb(221 238 243 / 0.76);
+    background: rgb(4 13 21 / 0.72);
+    font-size: 0.61rem;
+}
+
+.landing-world-map .leaflet-control-attribution a {
+    color: #8bdcff;
+}
+
+.landing-map-vignette {
+    position: absolute;
+    z-index: 450;
+    inset: 0;
+    background:
+        linear-gradient(90deg, rgb(3 11 18 / 0.68), transparent 58%, rgb(3 11 18 / 0.14)),
+        linear-gradient(0deg, rgb(3 11 18 / 0.56), transparent 27%, rgb(3 11 18 / 0.48));
+    pointer-events: none;
+}
+
+.landing-map-grid {
+    position: absolute;
+    z-index: 450;
+    inset: 0;
+    background-image:
+        linear-gradient(rgb(87 207 231 / 0.17) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(87 207 231 / 0.17) 1px, transparent 1px);
+    background-size: 4rem 4rem;
+    mask-image: radial-gradient(ellipse at center, #000 18%, transparent 88%);
+    opacity: 0.46;
+    pointer-events: none;
+}
+
+.landing-map-grid::after {
+    content: none;
+}
+
+/* Header menempel di atas selama bab cerita bergerak di bawahnya. */
+.story-header {
+    position: sticky;
+    z-index: 1000;
+    top: 0;
+    display: flex;
+    width: 100%;
+    height: var(--story-header-height);
+    min-height: var(--story-header-height);
+    align-items: center;
+    justify-content: space-between;
+    margin-inline: 0;
+    padding-inline: clamp(1rem, 3vw, 2.5rem);
+    border-bottom: 1px solid var(--landing-line);
+    background: linear-gradient(180deg, rgb(5 15 23 / 0.86), rgb(5 15 23 / 0.64));
+    backdrop-filter: blur(14px);
+}
+
+.story-header .landing-brand {
+    flex-shrink: 0;
+    color: var(--landing-ink);
+}
+
+.story-header .landing-settings-button {
+    border-color: var(--landing-line);
+    color: var(--landing-ink);
+    background: rgb(8 24 34 / 0.86);
+}
+
+.story-header .landing-settings {
+    color: var(--landing-ink);
+    background: var(--landing-panel);
+}
+
+.story-header .landing-settings-heading,
+.story-header .landing-setting-row,
+.story-header .landing-language {
+    border-color: var(--landing-line);
+}
+
+.story-header .landing-language button[aria-pressed="true"] {
+    color: #fff;
+}
+
+.landing-story {
+    position: relative;
+    z-index: 2;
+}
+
+.story-chapter {
+    display: flex;
+    min-height: calc(100svh - var(--story-header-height));
+    align-items: center;
+    padding: clamp(2.5rem, 7svh, 6rem) max(7vw, calc((100vw - 1440px) / 2));
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    scroll-margin-top: 0;
+}
+
+.story-chapter-right {
+    justify-content: flex-end;
+}
+
+.story-copy {
+    width: min(40rem, 48vw);
+    border-left: 1px solid color-mix(in srgb, var(--landing-air), transparent 28%);
+    padding: clamp(1.35rem, 3.4vw, 3.1rem);
+    background: linear-gradient(100deg, rgb(3 13 22 / 0.91), rgb(4 16 25 / 0.72) 72%, transparent);
+    box-shadow: 0 1.5rem 5rem rgb(0 0 0 / 0.16);
+    opacity: 0;
+    transform: translateX(-2.5rem);
+    transition:
+        opacity 750ms ease 80ms,
+        transform 950ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
+}
+
+.story-chapter-right .story-copy {
+    border-right: 1px solid color-mix(in srgb, var(--landing-sea), transparent 28%);
+    border-left: 0;
+    background: linear-gradient(260deg, rgb(3 13 22 / 0.91), rgb(4 16 25 / 0.72) 72%, transparent);
+    transform: translateX(2.5rem);
+}
+
+.story-chapter.is-active .story-copy {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.story-copy > * {
+    opacity: 0;
+    transform: translateY(0.85rem);
+    transition:
+        opacity 650ms ease,
+        transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.story-chapter.is-active .story-copy > * {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.story-chapter.is-active .story-copy > :nth-child(1) { transition-delay: 80ms; }
+.story-chapter.is-active .story-copy > :nth-child(2) { transition-delay: 140ms; }
+.story-chapter.is-active .story-copy > :nth-child(3) { transition-delay: 200ms; }
+.story-chapter.is-active .story-copy > :nth-child(4) { transition-delay: 260ms; }
+.story-chapter.is-active .story-copy > :nth-child(5) { transition-delay: 320ms; }
+.story-chapter.is-active .story-copy > :nth-child(6) { transition-delay: 380ms; }
+.story-chapter.is-active .story-copy > :nth-child(7) { transition-delay: 440ms; }
+
+.story-kicker,
+.story-eyebrow,
+.story-detail,
+.story-credits > span {
+    color: var(--landing-muted);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+}
+
+.story-kicker {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 0 0 1.5rem;
+}
+
+.story-kicker-dot {
+    width: 0.48rem;
+    height: 0.48rem;
+    border-radius: 50%;
+    background: var(--landing-air);
+    box-shadow: 0 0 1rem var(--landing-air);
+}
+
+.story-eyebrow {
+    margin: 0 0 0.85rem;
+    color: var(--landing-air);
+}
+
+.story-copy h1,
+.story-copy h2 {
+    margin: 0;
+    color: var(--landing-ink);
+    font-size: clamp(2.6rem, 4.4vw, 4.8rem);
+    font-weight: 620;
+    letter-spacing: -0.07em;
+    line-height: 0.99;
+    white-space: pre-line;
+}
+
+.story-copy h2 {
+    font-size: clamp(2.35rem, 3.8vw, 4.15rem);
+}
+
+.story-chapter#opening .story-copy {
+    width: min(44rem, 56vw);
+    padding-block: clamp(1.2rem, 3.2svh, 2.5rem);
+}
+
+.story-chapter#opening .story-opening-logo {
+    width: min(17rem, 78%);
+    margin-bottom: 0.9rem;
+}
+
+.story-chapter#opening .story-kicker {
+    margin-bottom: 1rem;
+}
+
+.story-chapter#opening .story-eyebrow {
+    margin-bottom: 0.65rem;
+}
+
+.story-chapter#opening .story-copy h1 {
+    font-size: clamp(2.35rem, 3.9vw, 4.1rem);
+}
+
+.story-chapter#opening .story-description {
+    max-width: 38rem;
+    margin-top: 1rem;
+    line-height: 1.6;
+}
+
+.story-chapter#opening .story-detail {
+    margin: 1rem 0 0.5rem;
+}
+
+.story-description {
+    max-width: 34rem;
+    margin: 1.5rem 0 0;
+    color: var(--landing-muted);
+    font-size: clamp(1rem, 1.3vw, 1.16rem);
+    line-height: 1.8;
+}
+
+.story-detail {
+    margin: 1.4rem 0 1.5rem;
+    font-size: 0.59rem;
+    line-height: 1.6;
+}
+
+.landing-story-page .landing-start-button {
+    min-width: min(19rem, 100%);
+    min-height: 3.65rem;
+    justify-content: center;
+    padding: 0.8rem 1.5rem;
+    border-color: rgb(255 255 255 / 0.18);
+    color: #fff;
+    background: linear-gradient(110deg, #0277b8, #6541c6 42%, #0d9b83 76%, #0277b8);
+    background-size: 280% 280%;
+    animation: landing-cta-flow 7s ease-in-out infinite;
+    font-size: clamp(1.08rem, 1.8vw, 1.35rem);
+}
+
+.landing-story-page .landing-start-button:hover {
+    animation-duration: 3.5s;
+    box-shadow: 0 1rem 2.4rem rgb(2 132 199 / 0.38);
+}
+
+.story-chapter-launch {
+    position: relative;
+    justify-content: center;
+    padding-bottom: calc(clamp(2.5rem, 7svh, 6rem) + 4rem);
+    text-align: center;
+}
+
+.story-chapter-launch .story-copy {
+    width: min(42rem, 88vw);
+    border: 1px solid color-mix(in srgb, var(--landing-air), transparent 38%);
+    border-radius: 1.2rem;
+    background: linear-gradient(135deg, rgb(3 13 22 / 0.94), rgb(5 26 35 / 0.86));
+    box-shadow: 0 1.5rem 5rem rgb(0 0 0 / 0.24);
+}
+
+.story-chapter-launch .story-kicker {
+    justify-content: center;
+}
+
+.story-chapter-launch .story-description {
+    margin-inline: auto;
+}
+
+.story-scroll-cues {
+    position: fixed;
+    z-index: 1001;
+    inset: 0;
+    pointer-events: none;
+}
+
+.story-scroll-cues button {
+    position: fixed;
+    left: 50%;
+    display: grid;
+    width: 3rem;
+    height: 3rem;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    padding: 0;
+    color: var(--landing-air);
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+    filter: drop-shadow(0 0.15rem 0.5rem rgb(0 0 0 / 0.85));
+    transition: color 160ms ease, transform 160ms ease;
+}
+
+.story-scroll-up {
+    top: 5rem;
+    transform: translateX(-50%);
+}
+
+.story-scroll-down {
+    bottom: 1rem;
+    transform: translateX(-50%);
+}
+
+.story-scroll-up:hover,
+.story-scroll-down:hover {
+    color: #b7f4ff;
+    transform: translate(-50%, -2px);
+}
+
+.story-scroll-cues button:focus-visible {
+    outline: 2px solid var(--landing-air);
+    outline-offset: 3px;
+}
+
+.story-scroll-cues svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: var(--landing-air);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+}
+
+.story-scroll-down svg {
+    animation: story-cue-bounce 1.8s ease-in-out infinite;
+}
+
+/* Bentuk SVG pesawat dan kapal di landing diberi outline supaya tetap jelas di atas tile gelap. */
+.landing-plane-marker,
+.landing-ship-marker {
+    border: 0;
+    background: transparent;
+}
+
+.landing-plane-marker {
+    display: grid;
+    place-items: center;
+    filter: drop-shadow(0 0 0.55rem color-mix(in srgb, var(--landing-air), transparent 8%));
+}
+
+.landing-plane-marker-fleet {
+    opacity: 0.74;
+    filter: drop-shadow(0 0 0.4rem color-mix(in srgb, var(--landing-air), transparent 18%));
+}
+
+.landing-plane-glyph {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 8%;
+    transform-style: preserve-3d;
+}
+
+.landing-plane-glyph svg,
+.landing-ship-glyph svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 0.35rem 0.25rem rgb(0 0 0 / 0.55));
+    transform: perspective(8rem) rotateX(12deg);
+}
+
+.vehicle-face {
+    fill: var(--vehicle-surface);
+    stroke: color-mix(in srgb, var(--landing-air), white 35%);
+    stroke-linejoin: round;
+    stroke-width: 1.5;
+}
+
+.landing-ship-glyph .vehicle-face {
+    stroke: color-mix(in srgb, var(--landing-sea), white 32%);
+}
+
+.vehicle-grid {
+    fill: none;
+    stroke: rgb(235 253 255 / 0.76);
+    stroke-width: 0.7;
+}
+
+.vehicle-outline {
+    fill: none;
+    stroke: #d7f8ff;
+    stroke-linejoin: round;
+    stroke-width: 1.35;
+}
+
+.landing-ship-marker {
+    display: grid;
+    place-items: center;
+    overflow: visible;
+}
+
+.landing-ship-glyph {
+    display: block;
+    width: 100%;
+    height: 100%;
+    --ship-neon: #3cff55;
+    filter:
+        drop-shadow(0 0 2px var(--ship-neon))
+        drop-shadow(0 0 0.45rem color-mix(in srgb, var(--ship-neon), transparent 12%));
+}
+
+.ship-body {
+    fill: color-mix(in srgb, var(--ship-neon), #07131d 84%);
+    stroke: var(--ship-neon);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.4;
+}
+
+.ship-grid {
+    fill: none;
+    stroke: color-mix(in srgb, var(--ship-neon), transparent 35%);
+    stroke-width: 0.8;
+}
+
+.ship-detail,
+.ship-outline {
+    fill: none;
+    stroke: var(--ship-neon);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+}
+
+.ship-outline {
+    stroke: #d9ffdf;
+    stroke-width: 0.85;
+}
+
+.ship-cabin {
+    fill: color-mix(in srgb, var(--ship-neon), #07131d 80%);
+    stroke: var(--ship-neon);
+    stroke-linejoin: round;
+    stroke-width: 1.5;
+}
+
+.ship-window {
+    fill: var(--ship-neon);
+    stroke: #dcffe2;
+    stroke-width: 0.7;
+}
+
+.ship-mast {
+    fill: none;
+    stroke: var(--ship-neon);
+    stroke-linecap: round;
+    stroke-width: 2.6;
+}
+
+.landing-world-map.chapter-1 .landing-plane-glyph {
+    filter: drop-shadow(0 0 1rem color-mix(in srgb, var(--landing-air), transparent 8%));
+}
+
+.landing-colorblind .landing-plane-glyph .vehicle-face {
+    fill: #ffe66d;
+    stroke: #111827;
+}
+
+.landing-colorblind .landing-ship-glyph {
+    --ship-neon: #e69f00;
+    filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #111827);
+}
+
+.landing-colorblind .landing-plane-glyph {
+    filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #111827);
+}
+
+.landing-world-map .leaflet-popup-content-wrapper,
+.landing-world-map .leaflet-popup-tip {
+    color: #edf6f7;
+    background: #0a1d29;
+}
+
+.landing-world-map .leaflet-popup-content {
+    margin: 0.75rem 0.9rem;
+    font-size: 0.77rem;
+    line-height: 1.5;
+}
+
+/* Kredit dan nama pembuat berada di dasar bab terakhir, berdekatan dengan tombol masuk peta. */
+.story-footer {
+    position: absolute;
+    z-index: 3;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    min-height: 4rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    border-top: 1px solid var(--landing-line);
+    padding: 0.7rem clamp(1rem, 3vw, 2.5rem);
+    background: rgb(3 11 18 / 0.94);
+}
+
+.story-creator {
+    color: var(--landing-ink);
+    font-size: 0.74rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+}
+
+.story-credits {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.55rem 1rem;
+    font-size: 0.67rem;
+}
+
+.story-credits > span {
+    font-size: 0.56rem;
+}
+
+.story-credits a {
+    color: var(--landing-muted);
+    text-decoration: none;
+    text-underline-offset: 3px;
+}
+
+.story-credits a:hover,
+.story-credits a:focus-visible {
+    color: var(--landing-air);
+    text-decoration: underline;
+}
+
+.landing-story-page.landing-large .story-description {
+    font-size: clamp(1.12rem, 1.55vw, 1.32rem);
+}
+
+.landing-story-page.landing-large .story-detail,
+.landing-story-page.landing-large .story-scroll-cues button {
+    font-size: 0.72rem;
+}
+
+@keyframes landing-cta-flow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+@keyframes story-cue-bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(3px); }
+}
+
+/* Tata ulang bab dan kredit pada layar kecil agar tidak menutupi peta latar. */
+@media (max-width: 800px) {
+    .story-header {
+        width: 100%;
+        padding-inline: 0.75rem;
+    }
+
+    .landing-story-page {
+        --story-header-height: 4rem;
+    }
+
+    .story-brand-logo {
+        width: clamp(8rem, 42vw, 10.5rem);
+        max-height: 2.4rem;
+    }
+
+    .story-opening-logo {
+        width: min(18rem, 100%);
+        margin-bottom: 1.15rem;
+    }
+
+    .story-header .landing-settings-button {
+        min-height: 2.35rem;
+        gap: 0.35rem;
+        padding-inline: 0.55rem;
+        font-size: 0.66rem;
+    }
+
+    .story-chapter {
+        min-height: calc(100svh - var(--story-header-height));
+        padding: clamp(1.5rem, 5svh, 4rem) 1.1rem;
+    }
+
+    .story-chapter-launch {
+        padding-bottom: calc(clamp(1.5rem, 5svh, 4rem) + 5.5rem);
+    }
+
+    .story-copy,
+    .story-chapter-right .story-copy {
+        width: 100%;
+        border-right: 0;
+        border-left: 1px solid color-mix(in srgb, var(--landing-air), transparent 25%);
+        padding: 1.5rem 1.2rem;
+        background: linear-gradient(100deg, rgb(3 13 22 / 0.93), rgb(4 16 25 / 0.82));
+        transform: translateY(1.5rem);
+    }
+
+    .story-chapter.is-active .story-copy {
+        transform: translateY(0);
+    }
+
+    .story-copy h1,
+    .story-copy h2 {
+        font-size: clamp(2.2rem, 9.2vw, 3.1rem);
+    }
+
+    .story-chapter#opening .story-copy {
+        width: 100%;
+        padding-block: 1.1rem;
+    }
+
+    .story-chapter#opening .story-opening-logo {
+        width: min(15rem, 100%);
+        margin-bottom: 0.7rem;
+    }
+
+    .story-chapter#opening .story-kicker {
+        margin-bottom: 0.8rem;
+    }
+
+    .story-chapter#opening .story-eyebrow {
+        margin-bottom: 0.55rem;
+    }
+
+    .story-chapter#opening .story-copy h1 {
+        font-size: clamp(2rem, 8vw, 2.8rem);
+    }
+
+    .story-chapter#opening .story-description {
+        margin-top: 0.85rem;
+        line-height: 1.5;
+    }
+
+    .story-chapter#opening .story-detail {
+        margin: 0.7rem 0 0.35rem;
+    }
+
+    .story-scroll-cues button {
+        width: 2.8rem;
+        height: 2.8rem;
+    }
+
+    .story-scroll-up {
+        top: 4.45rem;
+    }
+
+    .story-scroll-down {
+        bottom: 0.55rem;
+    }
+
+    .story-description {
+        margin-top: 1.1rem;
+        font-size: 1rem;
+        line-height: 1.68;
+    }
+
+    .story-footer {
+        min-height: 5rem;
+        align-items: center;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.35rem;
+        padding: 0.7rem 0.8rem;
+    }
+
+    .story-creator {
+        text-align: center;
+    }
+
+    .story-credits {
+        justify-content: center;
+        gap: 0.35rem 0.75rem;
+    }
+}
+
+@media (max-width: 420px) {
+    .story-header .landing-settings-button span {
+        display: none;
+    }
+
+    .story-header .landing-settings-button {
+        width: 2.35rem;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .story-header .landing-settings-button svg {
+        width: 1.15rem;
+    }
+
+    .story-chapter {
+        min-height: calc(100svh - var(--story-header-height));
+        padding-inline: 0.8rem;
+    }
+
+    .story-kicker {
+        margin-bottom: 1.1rem;
+        font-size: 0.56rem;
+    }
+
+    .story-eyebrow {
+        font-size: 0.58rem;
+    }
+
+    .story-copy h1,
+    .story-copy h2 {
+        font-size: clamp(2.1rem, 9.5vw, 2.8rem);
+    }
+
+    .story-detail {
+        font-size: 0.52rem;
+    }
+
+    .story-credits {
+        font-size: 0.61rem;
+    }
+
+    .landing-map-vignette {
+        background:
+            linear-gradient(90deg, rgb(3 11 18 / 0.36), transparent 60%),
+            linear-gradient(0deg, rgb(3 11 18 / 0.6), transparent 24%, rgb(3 11 18 / 0.28));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-story-page *,
+    .landing-story-page *::before,
+    .landing-story-page *::after {
+        animation: none !important;
+        scroll-behavior: auto !important;
+        transition: none !important;
+    }
+
+    .story-copy,
+    .story-chapter-right .story-copy {
+        opacity: 1;
+        transform: none;
+    }
+
+    .story-copy > * {
+        opacity: 1;
+        transform: none;
+    }
+}
