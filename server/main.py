@@ -2,6 +2,7 @@ import asyncio
 import os
 import time
 import re
+import socket
 import ais_stream
 from collections import deque
 from contextlib import asynccontextmanager, suppress
@@ -582,3 +583,42 @@ async def ship_track(mmsi: MmsiParam):
     data = {"points": [[c[1], c[0]] for c in coords if len(c) >= 2]}
     cache_set(key, data)
     return data
+
+
+@app.get("/api/debug/opensky")
+async def debug_opensky():
+    results = {}
+    for host in ("auth.opensky-network.org", "opensky-network.org"):
+        try:
+            infos = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+            results[f"dns_{host}"] = sorted({info[4][0] for info in infos})
+        except OSError as e:
+            results[f"dns_{host}"] = f"{type(e).__name__}: {e}"
+
+    for host in ("auth.opensky-network.org", "opensky-network.org"):
+        ips = results.get(f"dns_{host}")
+        if isinstance(ips, list):
+            tcp = {}
+            for ip in ips[:3]:
+                family = socket.AF_INET6 if ":" in ip else socket.AF_INET
+                s = socket.socket(family, socket.SOCK_STREAM)
+                s.settimeout(3)
+                try:
+                    s.connect((ip, 443))
+                    tcp[ip] = "ok"
+                except OSError as e:
+                    tcp[ip] = f"errno={e.errno} {e}"
+                finally:
+                    s.close()
+            results[f"tcp_{host}"] = tcp
+
+    try:
+        r = await app.state.client.get(
+            "https://opensky-network.org/api/states/all",
+            params={"lamin": -7, "lomin": 105, "lamax": -5, "lomax": 108},
+        )
+        results["anon_states_status"] = r.status_code
+    except httpx.HTTPError as e:
+        results["anon_states_error"] = f"{type(e).__name__}: {e}"
+
+    return results
